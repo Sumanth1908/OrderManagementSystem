@@ -1,9 +1,10 @@
-package com.example.oms.web.dto;
+package com.example.oms.dto;
 
 import org.springframework.data.domain.Page;
 
 import java.util.List;
 
+/** Generic page envelope wrapping any paginated Spring Data {@link Page} for JSON responses. */
 public record PageResponse<T>(
         List<T> content,
         int page,

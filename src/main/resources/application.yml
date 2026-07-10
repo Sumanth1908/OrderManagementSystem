@@ -1,3 +1,6 @@
+server:
+  port: ${SERVER_PORT:8080}
+
 spring:
   application:
     name: order-management-system
@@ -5,6 +8,13 @@ spring:
     url: jdbc:postgresql://localhost:5432/oms
     username: oms
     password: oms
+    hikari:
+      pool-name: OmsHikariPool
+      maximum-pool-size: 10
+      minimum-idle: 5
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
   jpa:
     open-in-view: false
     hibernate:
@@ -20,11 +30,33 @@ spring:
     web:
       pageable:
         max-page-size: 100
+    redis:
+      host: localhost
+      port: 6380
+  cache:
+    type: redis
+  kafka:
+    bootstrap-servers: localhost:9092
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all
+      retries: 3
+      properties:
+        enable.idempotence: true
+        max.in.flight.requests.per.connection: 5
+        linger.ms: 5
 
 order:
   promotion:
     enabled: true
     interval-ms: 300000
+  cache:
+    orders-ttl-seconds: 60
+  outbox:
+    enabled: true
+    interval-ms: 5000
+    batch-size: 100
 
 springdoc:
   swagger-ui:

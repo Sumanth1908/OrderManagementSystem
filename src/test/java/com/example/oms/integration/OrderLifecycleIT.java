@@ -1,12 +1,12 @@
 package com.example.oms.integration;
 
 import com.example.oms.domain.OrderStatus;
+import com.example.oms.dto.CreateOrderRequest;
+import com.example.oms.dto.OrderItemRequest;
+import com.example.oms.dto.OrderResponse;
+import com.example.oms.dto.UpdateOrderStatusRequest;
 import com.example.oms.repository.OrderRepository;
 import com.example.oms.support.AbstractIntegrationTest;
-import com.example.oms.web.dto.CreateOrderRequest;
-import com.example.oms.web.dto.OrderItemRequest;
-import com.example.oms.web.dto.OrderResponse;
-import com.example.oms.web.dto.UpdateOrderStatusRequest;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

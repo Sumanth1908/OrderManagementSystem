@@ -1,4 +1,4 @@
-package com.example.oms.web.dto;
+package com.example.oms.dto;
 
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
@@ -10,6 +10,7 @@ import jakarta.validation.constraints.NotNull;
 import java.math.BigDecimal;
 import java.util.UUID;
 
+/** A single line item within {@link CreateOrderRequest}. Client-supplied price is trusted for input, not for the order total. */
 public record OrderItemRequest(
         @NotNull UUID productId,
         @NotBlank String productName,
