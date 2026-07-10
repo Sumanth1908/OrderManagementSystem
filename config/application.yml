@@ -1,0 +1,19 @@
+# Checked-in dev config, loaded automatically from ./config/application.yml with
+# higher precedence than the packaged src/main/resources/application.yml.
+# Values here match docker-compose.yml. For other environments, copy
+# config/application.yml.example instead and keep that copy out of git.
+
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/oms
+    username: oms
+    password: oms
+
+order:
+  promotion:
+    enabled: true
+    interval-ms: 300000
+
+logging:
+  level:
+    com.example.oms: INFO

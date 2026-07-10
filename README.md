@@ -144,6 +144,23 @@ order:
     interval-ms: 300000 # 5 minutes
 ```
 
+## Configuration for other environments
+
+`src/main/resources/application.yml` ships local-dev defaults matching `docker-compose.yml`. `config/application.yml` is a checked-in copy of the same dev values — Spring Boot automatically loads `./config/application.yml` (relative to the working directory the app is started from) with higher precedence than the packaged config, so it's the active config whenever the app is run from the repo root; no extra flags needed.
+
+For a different environment (staging, prod), don't edit the checked-in dev file — start from the template instead and keep your copy out of git:
+
+```bash
+cp config/application.yml.example config/application.yml
+# edit config/application.yml with real values (this will show as a modified tracked file — use
+# `git update-index --skip-worktree config/application.yml` locally, or deploy it out-of-band
+# instead of committing real credentials)
+./mvnw spring-boot:run
+# or: java -jar target/order-management-system.jar
+```
+
+Individual keys can also be overridden with environment variables (e.g. `SPRING_DATASOURCE_PASSWORD`), which take precedence over both files.
+
 ## Running tests
 
 ```bash
