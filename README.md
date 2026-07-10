@@ -11,11 +11,12 @@ A REST API for creating, tracking, and managing customer orders — built with J
 - Cancel an order, but only while it's still `PENDING`
 - A background job automatically promotes `PENDING` orders to `PROCESSING` every 5 minutes
 - `GET /orders/{id}` is cached in Redis so repeated status lookups skip the database
+- Order creation publishes an `OrderCreated` event to Kafka via a transactional outbox (at-least-once delivery, producer only)
 
 ## Prerequisites
 
 - Java 21
-- Docker (for PostgreSQL and Redis via `docker-compose`, and for running the integration tests, which use Testcontainers)
+- Docker (for PostgreSQL, Redis, and Kafka via `docker-compose`, and for running the integration tests, which use Testcontainers)
 - No local Maven install needed — this project ships the Maven Wrapper (`./mvnw`)
 
 ## Quickstart
@@ -154,6 +155,54 @@ The cache is invalidated on every write path:
 - The background promotion job (below) evicts the entire cache each run, since its single bulk `UPDATE` doesn't know which specific order IDs it touched.
 
 Entries also expire after a TTL as a safety net (`order.cache.orders-ttl-seconds`, default 600s). List endpoints (`GET /orders`) are not cached — pagination results churn too quickly for caching to help, and staleness there is more visible to clients.
+
+## Order creation events
+
+Creating an order (`POST /orders`) also publishes an `OrderCreated` event to the Kafka topic `order-events`, using the transactional outbox pattern: an outbox row is written in the same database transaction as the order itself, so the two can never diverge — a failed order creation never produces a phantom event, and a successfully created order's event is never silently lost even if Kafka is briefly unavailable. A separate scheduled job polls unpublished outbox rows and publishes them, retrying on the next tick if a publish attempt fails.
+
+This gives **at-least-once** delivery — a downstream consumer may occasionally see the same event twice (e.g. if the app crashes between a successful Kafka send and marking the row published) and should be idempotent. `POST /orders` itself is unaffected by any of this: it remains fully synchronous and returns the same `201` response as before.
+
+This repository only produces events — no Kafka consumer is included; downstream systems are expected to consume from `order-events` independently.
+
+```mermaid
+sequenceDiagram
+    actor Client
+    participant Controller as OrderController
+    participant Service as OrderService
+    participant DB as Postgres
+    participant Publisher as OutboxEventPublisher
+    participant Kafka
+
+    Client->>Controller: POST /orders
+    Controller->>Service: createOrder(customerId, items)
+    activate Service
+    Note over Service,DB: single DB transaction
+    Service->>DB: INSERT order (+ items)
+    Service->>DB: INSERT outbox_events row (published_at = null)
+    DB-->>Service: commit
+    deactivate Service
+    Service-->>Controller: Order (PENDING, computed total)
+    Controller-->>Client: 201 Created + OrderResponse
+    Note over Client,Kafka: response already returned — everything below happens async
+
+    loop every order.outbox.interval-ms (default 5s)
+        Publisher->>DB: SELECT unpublished outbox rows (LIMIT batch-size)
+        DB-->>Publisher: pending rows
+        Publisher->>Kafka: send(order-events, key=orderId, value=OrderCreatedEvent JSON)
+        Kafka-->>Publisher: ack
+        Publisher->>DB: UPDATE published_at
+    end
+```
+
+Configurable via:
+
+```yaml
+order:
+  outbox:
+    enabled: true       # set false to disable the publisher (outbox rows still get written, just never published)
+    interval-ms: 5000   # how often to poll for unpublished events
+    batch-size: 100      # max events published per poll tick
+```
 
 ## Configuration for other environments
 

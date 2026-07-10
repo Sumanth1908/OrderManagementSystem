@@ -7,6 +7,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
+/** Item-free order summary for {@code GET /orders} list pages — avoids N+1s and in-memory pagination over line items. */
 public record OrderSummary(
         UUID id,
         UUID customerId,

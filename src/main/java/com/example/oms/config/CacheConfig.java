@@ -12,10 +12,17 @@ import org.springframework.data.redis.serializer.RedisSerializationContext;
 
 import java.time.Duration;
 
+/**
+ * Wires the Redis-backed cache used by {@link com.example.oms.controllers.OrderController#getOrder}.
+ * Values are serialized as JSON via the app's own {@link ObjectMapper} bean (so {@code Instant}
+ * fields serialize correctly) rather than JDK serialization, and expire after a configurable
+ * TTL as a safety net alongside the explicit {@code @CacheEvict} calls on every write path.
+ */
 @Configuration
 @EnableCaching
 public class CacheConfig {
 
+    /** Cache name shared by every {@code @Cacheable}/{@code @CacheEvict} annotation touching orders. */
     public static final String ORDERS_CACHE = "orders";
 
     @Bean

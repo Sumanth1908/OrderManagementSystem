@@ -28,6 +28,11 @@ spring:
       port: 6380
   cache:
     type: redis
+  kafka:
+    bootstrap-servers: localhost:9092
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
 
 order:
   promotion:
@@ -35,6 +40,10 @@ order:
     interval-ms: 300000
   cache:
     orders-ttl-seconds: 60
+  outbox:
+    enabled: true
+    interval-ms: 5000
+    batch-size: 100
 
 springdoc:
   swagger-ui:

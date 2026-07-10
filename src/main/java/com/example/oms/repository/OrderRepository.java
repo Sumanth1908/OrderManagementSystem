@@ -18,15 +18,31 @@ import java.util.UUID;
 
 public interface OrderRepository extends JpaRepository<Order, UUID> {
 
+    /** Single-order fetch for {@code GET /orders/{id}}; eager-fetches items in one query to avoid N+1s. */
     @EntityGraph(attributePaths = "items")
     Optional<Order> findWithItemsById(UUID id);
 
+    /**
+     * Fetches an order under a {@code SELECT ... FOR UPDATE} row lock, for the two write
+     * paths ({@code updateStatus}, {@code cancelOrder}) that must serialize against both
+     * each other and {@link #promoteAllPendingToProcessing}.
+     */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select o from Order o left join fetch o.items where o.id = :id")
     Optional<Order> findWithLockById(@Param("id") UUID id);
 
+    /** Paginated, item-free order summaries for {@code GET /orders?status=...}. */
     Page<Order> findByStatus(OrderStatus status, Pageable pageable);
 
+    /**
+     * Bulk-promotes every {@code PENDING} order in one guarded {@code UPDATE} — never loads
+     * entities, so it's not protected by {@link #findWithLockById}'s row lock. The
+     * {@code WHERE status = 'PENDING'} guard is what keeps it safe against a concurrent
+     * single-order cancel racing this update: whichever commits first wins the row, the
+     * loser's WHERE clause simply matches zero rows.
+     *
+     * @return the number of orders promoted
+     */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("""
             update Order o set o.status = com.example.oms.domain.OrderStatus.PROCESSING, o.updatedAt = :now
