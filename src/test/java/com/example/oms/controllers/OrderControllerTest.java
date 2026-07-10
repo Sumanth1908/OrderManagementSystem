@@ -1,11 +1,11 @@
-package com.example.oms.web;
+package com.example.oms.controllers;
 
-import com.example.oms.domain.InvalidStatusTransitionException;
 import com.example.oms.domain.Order;
 import com.example.oms.domain.OrderItem;
-import com.example.oms.domain.OrderNotCancellableException;
-import com.example.oms.domain.OrderNotFoundException;
 import com.example.oms.domain.OrderStatus;
+import com.example.oms.exceptions.InvalidStatusTransitionException;
+import com.example.oms.exceptions.OrderNotCancellableException;
+import com.example.oms.exceptions.OrderNotFoundException;
 import com.example.oms.service.OrderService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

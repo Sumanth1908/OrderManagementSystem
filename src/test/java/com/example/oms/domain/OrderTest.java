@@ -1,5 +1,7 @@
 package com.example.oms.domain;
 
+import com.example.oms.exceptions.InvalidStatusTransitionException;
+import com.example.oms.exceptions.OrderNotCancellableException;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;

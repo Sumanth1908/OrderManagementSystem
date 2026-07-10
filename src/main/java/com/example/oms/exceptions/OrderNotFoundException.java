@@ -1,4 +1,4 @@
-package com.example.oms.domain;
+package com.example.oms.exceptions;
 
 import java.util.UUID;
 

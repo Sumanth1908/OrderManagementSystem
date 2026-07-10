@@ -1,4 +1,6 @@
-package com.example.oms.domain;
+package com.example.oms.exceptions;
+
+import com.example.oms.domain.OrderStatus;
 
 import java.util.UUID;
 

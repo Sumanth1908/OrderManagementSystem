@@ -2,8 +2,8 @@ package com.example.oms.service;
 
 import com.example.oms.domain.Order;
 import com.example.oms.domain.OrderItem;
-import com.example.oms.domain.OrderNotFoundException;
 import com.example.oms.domain.OrderStatus;
+import com.example.oms.exceptions.OrderNotFoundException;
 import com.example.oms.repository.OrderRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

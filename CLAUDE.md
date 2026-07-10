@@ -22,7 +22,7 @@ No local Maven install is required — always use `./mvnw`.
 
 ## Architecture
 
-Standard layered Spring Boot app: `web` (controller/DTOs/exception handler) → `service` → `repository` → `domain`, plus a `scheduler` package for the background job. Package-by-layer, not package-by-feature, since there's only one aggregate (`Order`).
+Standard layered Spring Boot app: `controllers` → `service` → `repository` → `domain`, with DTOs in their own `dto` package, plus a `scheduler` package for the background job. `exceptions` holds every exception type (`OrderNotFoundException`, `InvalidStatusTransitionException`, `OrderNotCancellableException`) alongside `GlobalExceptionHandler`, the single `@RestControllerAdvice` that maps them to RFC 9457 responses — `domain` itself only holds the aggregate model (`Order`, `OrderItem`, `OrderStatus`). Package-by-layer, not package-by-feature, since there's only one aggregate (`Order`).
 
 **The state machine lives in the domain, not the service.** `OrderStatus.ALLOWED_TRANSITIONS` defines legal moves; `Order.transitionTo`/`Order.cancel` are the only methods that mutate `status`, and they throw (`InvalidStatusTransitionException`, `OrderNotCancellableException`) rather than let an illegal transition through. `OrderService` never checks status itself — it just calls into the entity. Any new state-changing operation should follow this pattern (add the transition to the enum's map, add/extend a domain method) rather than adding conditional logic to the service or controller.
 
@@ -47,7 +47,7 @@ Schema is managed by Flyway (`src/main/resources/db/migration`), with `ddl-auto:
 
 ### Testing structure
 
-- `src/test/.../domain`, `.../service`, `.../web` — plain unit/web-slice tests (`OrderTest`, `OrderStatusTest`, `OrderServiceTest`, `OrderControllerTest`), no Spring context or only a sliced one, run by `./mvnw test`.
+- `src/test/.../domain`, `.../service`, `.../controllers` — plain unit/web-slice tests (`OrderTest`, `OrderStatusTest`, `OrderServiceTest`, `OrderControllerTest`), no Spring context or only a sliced one, run by `./mvnw test`.
 - `src/test/.../repository`, `.../integration`, `.../scheduler` — `*IT.java` tests extending `AbstractIntegrationTest`, which boots a real `postgres:16-alpine` Testcontainer via `@ServiceConnection`. These are excluded from `./mvnw test` (surefire) and only run under `./mvnw verify` (failsafe), and require Docker.
 - Integration tests disable the background promoter (`@TestPropertySource(properties = "order.promotion.enabled=false")`) so it doesn't race with the test's own assertions, and clean the `orders` table before/after each test.
 

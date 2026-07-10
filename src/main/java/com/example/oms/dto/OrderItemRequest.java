@@ -1,4 +1,4 @@
-package com.example.oms.web.dto;
+package com.example.oms.dto;
 
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;

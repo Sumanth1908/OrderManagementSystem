@@ -1,5 +1,7 @@
 package com.example.oms.domain;
 
+import com.example.oms.exceptions.InvalidStatusTransitionException;
+import com.example.oms.exceptions.OrderNotCancellableException;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

@@ -1,8 +1,5 @@
-package com.example.oms.web;
+package com.example.oms.exceptions;
 
-import com.example.oms.domain.InvalidStatusTransitionException;
-import com.example.oms.domain.OrderNotCancellableException;
-import com.example.oms.domain.OrderNotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.mapping.PropertyReferenceException;
