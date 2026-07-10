@@ -1,3 +1,6 @@
+server:
+  port: ${SERVER_PORT:8080}
+
 spring:
   application:
     name: order-management-system
@@ -20,11 +23,18 @@ spring:
     web:
       pageable:
         max-page-size: 100
+    redis:
+      host: localhost
+      port: 6380
+  cache:
+    type: redis
 
 order:
   promotion:
     enabled: true
     interval-ms: 300000
+  cache:
+    orders-ttl-seconds: 60
 
 springdoc:
   swagger-ui:

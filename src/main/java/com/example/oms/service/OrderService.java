@@ -1,10 +1,12 @@
 package com.example.oms.service;
 
+import com.example.oms.config.CacheConfig;
 import com.example.oms.domain.Order;
 import com.example.oms.domain.OrderItem;
 import com.example.oms.domain.OrderNotFoundException;
 import com.example.oms.domain.OrderStatus;
 import com.example.oms.repository.OrderRepository;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -61,6 +63,7 @@ public class OrderService {
     }
 
     @Transactional
+    @CacheEvict(cacheNames = CacheConfig.ORDERS_CACHE, allEntries = true)
     public int promotePendingOrders() {
         return orderRepository.promoteAllPendingToProcessing(clock.instant());
     }

@@ -1,5 +1,6 @@
 package com.example.oms.web;
 
+import com.example.oms.config.CacheConfig;
 import com.example.oms.domain.Order;
 import com.example.oms.domain.OrderItem;
 import com.example.oms.domain.OrderStatus;
@@ -10,6 +11,8 @@ import com.example.oms.web.dto.OrderSummary;
 import com.example.oms.web.dto.PageResponse;
 import com.example.oms.web.dto.UpdateOrderStatusRequest;
 import jakarta.validation.Valid;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
@@ -52,6 +55,7 @@ public class OrderController {
     }
 
     @GetMapping("/{id}")
+    @Cacheable(cacheNames = CacheConfig.ORDERS_CACHE, key = "#id")
     public OrderResponse getOrder(@PathVariable UUID id) {
         return OrderResponse.from(orderService.getOrder(id));
     }
@@ -64,11 +68,13 @@ public class OrderController {
     }
 
     @PutMapping("/{id}/status")
+    @CacheEvict(cacheNames = CacheConfig.ORDERS_CACHE, key = "#id")
     public OrderResponse updateStatus(@PathVariable UUID id, @Valid @RequestBody UpdateOrderStatusRequest request) {
         return OrderResponse.from(orderService.updateStatus(id, request.status()));
     }
 
     @PostMapping("/{id}/cancel")
+    @CacheEvict(cacheNames = CacheConfig.ORDERS_CACHE, key = "#id")
     public OrderResponse cancelOrder(@PathVariable UUID id) {
         return OrderResponse.from(orderService.cancelOrder(id));
     }

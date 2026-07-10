@@ -16,5 +16,19 @@ services:
       timeout: 5s
       retries: 10
 
+  redis:
+    image: redis:7-alpine
+    container_name: oms-redis
+    ports:
+      - "6380:6379"
+    volumes:
+      - oms-redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
 volumes:
   oms-postgres-data:
+  oms-redis-data:

@@ -10,11 +10,12 @@ A REST API for creating, tracking, and managing customer orders — built with J
 - Update order status through a forward-only state machine (`PENDING → PROCESSING → SHIPPED → DELIVERED`)
 - Cancel an order, but only while it's still `PENDING`
 - A background job automatically promotes `PENDING` orders to `PROCESSING` every 5 minutes
+- `GET /orders/{id}` is cached in Redis so repeated status lookups skip the database
 
 ## Prerequisites
 
 - Java 21
-- Docker (for PostgreSQL via `docker-compose`, and for running the integration tests, which use Testcontainers)
+- Docker (for PostgreSQL and Redis via `docker-compose`, and for running the integration tests, which use Testcontainers)
 - No local Maven install needed — this project ships the Maven Wrapper (`./mvnw`)
 
 ## Quickstart
@@ -144,22 +145,19 @@ order:
     interval-ms: 300000 # 5 minutes
 ```
 
+## Order caching
+
+`GET /orders/{id}` is cached in Redis (cache name `orders`, key = order id) so repeated status lookups don't hit Postgres. The cache is populated as an `OrderResponse` DTO, not the JPA entity, so there's no risk of serializing lazy proxies or the `OrderItem -> Order` back-reference.
+
+The cache is invalidated on every write path:
+- `PUT /orders/{id}/status` and `POST /orders/{id}/cancel` evict that order's entry after a successful transition.
+- The background promotion job (below) evicts the entire cache each run, since its single bulk `UPDATE` doesn't know which specific order IDs it touched.
+
+Entries also expire after a TTL as a safety net (`order.cache.orders-ttl-seconds`, default 600s). List endpoints (`GET /orders`) are not cached — pagination results churn too quickly for caching to help, and staleness there is more visible to clients.
+
 ## Configuration for other environments
 
-`src/main/resources/application.yml` ships local-dev defaults matching `docker-compose.yml`. `config/application.yml` is a checked-in copy of the same dev values — Spring Boot automatically loads `./config/application.yml` (relative to the working directory the app is started from) with higher precedence than the packaged config, so it's the active config whenever the app is run from the repo root; no extra flags needed.
-
-For a different environment (staging, prod), don't edit the checked-in dev file — start from the template instead and keep your copy out of git:
-
-```bash
-cp config/application.yml.example config/application.yml
-# edit config/application.yml with real values (this will show as a modified tracked file — use
-# `git update-index --skip-worktree config/application.yml` locally, or deploy it out-of-band
-# instead of committing real credentials)
-./mvnw spring-boot:run
-# or: java -jar target/order-management-system.jar
-```
-
-Individual keys can also be overridden with environment variables (e.g. `SPRING_DATASOURCE_PASSWORD`), which take precedence over both files.
+`src/main/resources/application.yml` is the single config file, shipped in the jar with local-dev defaults matching `docker-compose.yml`. For any other environment, override individual keys with environment variables rather than editing or duplicating this file — Spring Boot's relaxed binding maps them onto the same properties (e.g. `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_PASSWORD`, `SPRING_DATA_REDIS_HOST`) and they take precedence over `application.yml` automatically, no code changes needed. This is the natural fit for a Kubernetes deployment: a ConfigMap/Secret feeds environment variables into the pod spec, no external config file or volume mount required.
 
 ## Running tests
 

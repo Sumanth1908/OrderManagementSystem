@@ -5,7 +5,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Commands
 
 ```bash
-docker compose up -d --wait     # start PostgreSQL (also required for Testcontainers-backed tests)
+docker compose up -d --wait     # start PostgreSQL + Redis (also required for Testcontainers-backed tests)
 ./mvnw spring-boot:run           # run the app -> http://localhost:8080/api/v1/orders
 
 ./mvnw test                      # unit + web-slice tests only, no Docker required
@@ -42,6 +42,8 @@ Status flow: `PENDING → PROCESSING → SHIPPED → DELIVERED` (forward, adjace
 **Money is `BigDecimal`.** `totalAmount` is always server-computed from line items (`Order.computeTotal`) — client-supplied prices are trusted for input but never trusted for the total, so total spoofing isn't possible even though there's no product catalog to validate unit prices against.
 
 Schema is managed by Flyway (`src/main/resources/db/migration`), with `ddl-auto: validate` — Hibernate never auto-generates DDL. New columns/tables require a new `V{n}__description.sql` migration.
+
+**`GET /orders/{id}` is Redis-cached, deliberately scoped to that one endpoint** (`OrderController`, `@Cacheable`/`@CacheEvict(cacheNames = CacheConfig.ORDERS_CACHE)`; cache manager wired in `CacheConfig`). It caches the `OrderResponse` DTO, never the `Order` entity — `OrderItem` holds a back-reference to `Order`, so serializing the entity graph would recurse infinitely. Every write path evicts: `updateStatus`/`cancelOrder` evict by id; `OrderService.promotePendingOrders` evicts the whole cache (`allEntries = true`) since its bulk UPDATE doesn't know which ids it touched. `GET /orders` (the paginated list) is intentionally *not* cached — a single order's status change can invalidate any list page across any status/sort/page combination, so precise eviction isn't possible and cache-wide invalidation on every write would likely cost more than it saves. Don't add list-endpoint caching without re-deriving that tradeoff.
 
 ### Testing structure
 
