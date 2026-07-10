@@ -11,6 +11,7 @@ import com.example.oms.exceptions.OrderNotFoundException;
 import com.example.oms.repository.OrderRepository;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -27,6 +28,7 @@ import java.util.UUID;
  * (for creation) the transactional outbox write — it never inspects or branches on status
  * itself.
  */
+@Slf4j
 @Service
 public class OrderService {
 
@@ -61,8 +63,10 @@ public class OrderService {
     public Order createOrder(UUID customerId, List<OrderItem> items) {
         Order order = Order.create(customerId, items, clock.instant());
         Order saved = orderRepository.save(order);
-        outboxEventRepository.save(OutboxEvent.create(
+        OutboxEvent event = outboxEventRepository.save(OutboxEvent.create(
                 saved.getId(), ORDER_CREATED_EVENT_TYPE, serialize(OrderCreatedEvent.from(saved)), clock.instant()));
+        log.info("Wrote outbox event {} (type={}) for order {}; awaiting publish", event.getId(),
+                event.getEventType(), saved.getId());
         return saved;
     }
 
@@ -85,12 +89,19 @@ public class OrderService {
                 .orElseThrow(() -> new OrderNotFoundException(id));
     }
 
-    /** Paginated order summaries, optionally filtered by status. */
+    /** Paginated order summaries, optionally filtered by status and/or customer id. */
     @Transactional(readOnly = true)
-    public Page<Order> listOrders(OrderStatus status, Pageable pageable) {
-        return status != null
-                ? orderRepository.findByStatus(status, pageable)
-                : orderRepository.findAll(pageable);
+    public Page<Order> listOrders(OrderStatus status, UUID customerId, Pageable pageable) {
+        if (status != null && customerId != null) {
+            return orderRepository.findByStatusAndCustomerId(status, customerId, pageable);
+        }
+        if (status != null) {
+            return orderRepository.findByStatus(status, pageable);
+        }
+        if (customerId != null) {
+            return orderRepository.findByCustomerId(customerId, pageable);
+        }
+        return orderRepository.findAll(pageable);
     }
 
     /**

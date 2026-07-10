@@ -55,4 +55,18 @@ class OpenApiSpecTest {
                         .value("string"))
                 .andExpect(jsonPath("$.paths['/api/v1/orders'].get.parameters[?(@.name=='pageable')]").doesNotExist());
     }
+
+    @Test
+    void customerIdFilterIsDocumentedAsAnOptionalUuidParameter() throws Exception {
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.paths['/api/v1/orders'].get.parameters[?(@.name=='customerId')].required")
+                        .value(false))
+                .andExpect(jsonPath("$.paths['/api/v1/orders'].get.parameters[?(@.name=='customerId')].schema.type")
+                        .value("string"))
+                .andExpect(jsonPath("$.paths['/api/v1/orders'].get.parameters[?(@.name=='customerId')].schema.format")
+                        .value("uuid"))
+                .andExpect(jsonPath("$.paths['/api/v1/orders'].get.parameters[?(@.name=='customerId')].description")
+                        .value("Only return orders belonging to this customer."));
+    }
 }

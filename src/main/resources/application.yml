@@ -8,6 +8,13 @@ spring:
     url: jdbc:postgresql://localhost:5432/oms
     username: oms
     password: oms
+    hikari:
+      pool-name: OmsHikariPool
+      maximum-pool-size: 10
+      minimum-idle: 5
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
   jpa:
     open-in-view: false
     hibernate:
@@ -33,6 +40,12 @@ spring:
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all
+      retries: 3
+      properties:
+        enable.idempotence: true
+        max.in.flight.requests.per.connection: 5
+        linger.ms: 5
 
 order:
   promotion:

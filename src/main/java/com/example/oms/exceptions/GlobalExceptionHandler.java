@@ -28,6 +28,7 @@ public class GlobalExceptionHandler {
     /** {@code 404} — no order exists with the requested id. */
     @ExceptionHandler(OrderNotFoundException.class)
     public ProblemDetail handleOrderNotFound(OrderNotFoundException ex) {
+        log.warn("Order not found: {}", ex.getOrderId());
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
         problem.setTitle("Order not found");
         problem.setProperty("orderId", ex.getOrderId());
@@ -37,6 +38,8 @@ public class GlobalExceptionHandler {
     /** {@code 409} — requested status is not reachable from the order's current status. */
     @ExceptionHandler(InvalidStatusTransitionException.class)
     public ProblemDetail handleInvalidTransition(InvalidStatusTransitionException ex) {
+        log.warn("Rejected invalid transition for order {}: {} -> {}", ex.getOrderId(), ex.getCurrentStatus(),
+                ex.getRequestedStatus());
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
         problem.setTitle("Invalid status transition");
         problem.setProperty("orderId", ex.getOrderId());
@@ -48,6 +51,7 @@ public class GlobalExceptionHandler {
     /** {@code 409} — order is not {@code PENDING} (includes re-cancelling an already-cancelled order). */
     @ExceptionHandler(OrderNotCancellableException.class)
     public ProblemDetail handleNotCancellable(OrderNotCancellableException ex) {
+        log.warn("Rejected cancel for order {} in status {}", ex.getOrderId(), ex.getCurrentStatus());
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
         problem.setTitle("Order cannot be cancelled");
         problem.setProperty("orderId", ex.getOrderId());

@@ -26,8 +26,12 @@ class OrderRepositoryIT extends AbstractIntegrationTest {
     private OrderRepository orderRepository;
 
     private Order persistOrder(OrderStatus status, Instant now) {
+        return persistOrder(UUID.randomUUID(), status, now);
+    }
+
+    private Order persistOrder(UUID customerId, OrderStatus status, Instant now) {
         OrderItem item = OrderItem.of(UUID.randomUUID(), "Widget", 1, new BigDecimal("9.99"));
-        Order order = Order.create(UUID.randomUUID(), List.of(item), now);
+        Order order = Order.create(customerId, List.of(item), now);
         if (status != OrderStatus.PENDING) {
             order.transitionTo(status, now);
         }
@@ -79,5 +83,33 @@ class OrderRepositoryIT extends AbstractIntegrationTest {
 
         assertThat(page.getTotalElements()).isEqualTo(1);
         assertThat(page.getContent().get(0).getStatus()).isEqualTo(OrderStatus.PENDING);
+    }
+
+    @Test
+    void findByCustomerIdFiltersCorrectly() {
+        Instant now = Instant.parse("2026-01-01T00:00:00Z");
+        UUID customerId = UUID.randomUUID();
+        Order forCustomer = persistOrder(customerId, OrderStatus.PENDING, now);
+        persistOrder(UUID.randomUUID(), OrderStatus.PENDING, now);
+
+        Page<Order> page = orderRepository.findByCustomerId(customerId, PageRequest.of(0, 20));
+
+        assertThat(page.getTotalElements()).isEqualTo(1);
+        assertThat(page.getContent().get(0).getId()).isEqualTo(forCustomer.getId());
+    }
+
+    @Test
+    void findByStatusAndCustomerIdFiltersCorrectly() {
+        Instant now = Instant.parse("2026-01-01T00:00:00Z");
+        UUID customerId = UUID.randomUUID();
+        Order matching = persistOrder(customerId, OrderStatus.PENDING, now);
+        persistOrder(customerId, OrderStatus.PROCESSING, now);
+        persistOrder(UUID.randomUUID(), OrderStatus.PENDING, now);
+
+        Page<Order> page = orderRepository.findByStatusAndCustomerId(
+                OrderStatus.PENDING, customerId, PageRequest.of(0, 20));
+
+        assertThat(page.getTotalElements()).isEqualTo(1);
+        assertThat(page.getContent().get(0).getId()).isEqualTo(matching.getId());
     }
 }

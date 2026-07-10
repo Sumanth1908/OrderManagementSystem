@@ -10,6 +10,8 @@ import com.example.oms.dto.OrderSummary;
 import com.example.oms.dto.PageResponse;
 import com.example.oms.dto.UpdateOrderStatusRequest;
 import com.example.oms.service.OrderService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
 import org.springdoc.core.annotations.ParameterObject;
@@ -86,16 +88,23 @@ public class OrderController {
     }
 
     /**
-     * Lists order summaries (no line items), optionally filtered by status, paginated.
-     * Deliberately not cached — see {@code CLAUDE.md} for why list-page caching isn't worth
-     * the invalidation complexity here.
+     * Lists order summaries (no line items), optionally filtered by status and/or customer id,
+     * paginated. Deliberately not cached — see {@code CLAUDE.md} for why list-page caching
+     * isn't worth the invalidation complexity here.
      */
     @GetMapping
+    @Operation(summary = "List orders",
+            description = "Paginated order summaries, optionally filtered by status and/or customer id. "
+                    + "Both filters are independent and can be combined.")
     public PageResponse<OrderSummary> listOrders(
+            @Parameter(description = "Only return orders in this status.")
             @RequestParam(required = false) OrderStatus status,
+            @Parameter(description = "Only return orders belonging to this customer.",
+                    example = "11111111-1111-1111-1111-111111111111")
+            @RequestParam(required = false) UUID customerId,
             @ParameterObject @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
-        log.info("Getting list of orders for status {}", status);
-        return PageResponse.from(orderService.listOrders(status, pageable).map(OrderSummary::from));
+        log.info("Getting list of orders for status {} and customerId {}", status, customerId);
+        return PageResponse.from(orderService.listOrders(status, customerId, pageable).map(OrderSummary::from));
     }
 
     /**

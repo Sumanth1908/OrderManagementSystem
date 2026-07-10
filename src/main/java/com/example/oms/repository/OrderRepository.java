@@ -34,6 +34,12 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
     /** Paginated, item-free order summaries for {@code GET /orders?status=...}. */
     Page<Order> findByStatus(OrderStatus status, Pageable pageable);
 
+    /** Paginated order summaries for {@code GET /orders?customerId=...}. */
+    Page<Order> findByCustomerId(UUID customerId, Pageable pageable);
+
+    /** Paginated order summaries for {@code GET /orders?status=...&customerId=...}. */
+    Page<Order> findByStatusAndCustomerId(OrderStatus status, UUID customerId, Pageable pageable);
+
     /**
      * Bulk-promotes every {@code PENDING} order in one guarded {@code UPDATE} — never loads
      * entities, so it's not protected by {@link #findWithLockById}'s row lock. The

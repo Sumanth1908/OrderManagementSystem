@@ -163,7 +163,7 @@ class OrderControllerTest {
     void listOrdersReturnsPageEnvelopeOfSummaries() throws Exception {
         Order order = sampleOrder(OrderStatus.PENDING);
         Pageable pageable = PageRequest.of(0, 20, Sort.by(Sort.Direction.DESC, "createdAt"));
-        when(orderService.listOrders(isNull(), any())).thenReturn(new PageImpl<>(List.of(order), pageable, 1));
+        when(orderService.listOrders(isNull(), isNull(), any())).thenReturn(new PageImpl<>(List.of(order), pageable, 1));
 
         mockMvc.perform(get("/api/v1/orders"))
                 .andExpect(status().isOk())
@@ -172,6 +172,20 @@ class OrderControllerTest {
                 .andExpect(jsonPath("$.content[0].items").doesNotExist())
                 .andExpect(jsonPath("$.page").value(0))
                 .andExpect(jsonPath("$.size").value(20))
+                .andExpect(jsonPath("$.totalElements").value(1));
+    }
+
+    @Test
+    void listOrdersFiltersByCustomerId() throws Exception {
+        UUID customerId = UUID.randomUUID();
+        Order order = sampleOrder(OrderStatus.PENDING);
+        Pageable pageable = PageRequest.of(0, 20, Sort.by(Sort.Direction.DESC, "createdAt"));
+        when(orderService.listOrders(isNull(), eq(customerId), any()))
+                .thenReturn(new PageImpl<>(List.of(order), pageable, 1));
+
+        mockMvc.perform(get("/api/v1/orders").param("customerId", customerId.toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content").isArray())
                 .andExpect(jsonPath("$.totalElements").value(1));
     }
 
